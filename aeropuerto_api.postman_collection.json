@@ -1,0 +1,317 @@
+{
+  "info": {
+    "_postman_id": "b2d2c3f0-aaaa-bbbb-cccc-123456789000",
+    "name": "Aeropuerto API (Django + Postgres + JWT + Mongo)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "serviceTypeId", "value": "" },
+    { "key": "vehicleServiceId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (Public) - POST /api/auth/register/",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user1\",\n  \"email\": \"user1@mail.com\",\n  \"password\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+            "name": "Login (JWT) - POST /api/auth/login/ (save tokens)",
+            "event": [
+                {
+                "listen": "test",
+                "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                    "let jsonData = {};",
+                    "try { jsonData = pm.response.json(); } catch (e) {}",
+                    "",
+                    "if (jsonData.access) {",
+                    "  pm.collectionVariables.set('accessToken', jsonData.access);",
+                    "  pm.environment.set('accessToken', jsonData.access);",
+                    "}",
+                    "",
+                    "if (jsonData.refresh) {",
+                    "  pm.collectionVariables.set('refreshToken', jsonData.refresh);",
+                    "  pm.environment.set('refreshToken', jsonData.refresh);",
+                    "}",
+                    "",
+                    "pm.test('Token access recibido', function () {",
+                    "  pm.expect(jsonData.access).to.be.a('string');",
+                    "});"
+                    ]
+                }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                { "key": "Content-Type", "value": "application/json" }
+                ],
+                "url": { "raw": "{{baseUrl}}/api/auth/login/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login", ""] },
+                "body": {
+                "mode": "raw",
+                "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}"
+                }
+            }
+        },
+        {
+          "name": "Refresh (JWT) - POST /api/auth/refresh/ (save access)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let jsonData = {};",
+                  "try { jsonData = pm.response.json(); } catch (e) {}",
+                  "if (jsonData.access) pm.collectionVariables.set('accessToken', jsonData.access);",
+                  "pm.test('Token access refrescado', function () { pm.expect(jsonData.access).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/refresh/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "refresh", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Postgres - Gates",
+      "item": [
+        {
+          "name": "List gates (Admin token) - GET /api/gates/",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/gates/", "host": ["{{baseUrl}}"], "path": ["api", "gates", ""] }
+          }
+        },
+        {
+          "name": "Create gates (Admin) - POST /api/gates/",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/gates/", "host": ["{{baseUrl}}"], "path": ["api", "gates", ""] },
+            "body": { "mode": "raw", "raw": "{\n  \"id_gates\": 1, \n \"code\" : 174895, \n  \"terminal\": 1,\n \"is_available\": true,\n \"created_at\": \"2022-10-25\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Postgres - Flights",
+      "item": [
+        {
+          "name": "List flights (Public) - GET /api/flights/",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/flights/", "host": ["{{baseUrl}}"], "path": ["api", "flights", ""] }
+          }
+        },
+        {
+          "name": "Create flights (Admin) - POST /api/flights/",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/flights/", "host": ["{{baseUrl}}"], "path": ["api", "flights", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_flights\": 1,\n  \"gate_id\": 1,\n  \"flight_number\": \"AAA-1234\",\n  \"destination\": \"Madrid\",\n  \"status\": \"boarding\",\n  \"departure_time\": \"2021-04-12\",\n \"created_at\": \"2012-12-06\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mongo - airlines",
+      "item": [
+        {
+          "name": "List airlines (Auth) - GET /api/airlines/",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/airlines/", "host": ["{{baseUrl}}"], "path": ["api", "airlines", ""] }
+          }
+        },
+        {
+          "name": "Create airlines (Auth) - POST /api/airlines/ (save serviceTypeId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let jsonData = {};",
+                  "try { jsonData = pm.response.json(); } catch (e) {}",
+                  "if (jsonData.id) pm.collectionVariables.set('serviceTypeId', jsonData.id);",
+                  "pm.test('Se creó service type', function () { pm.expect(jsonData.id).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/airlines/", "host": ["{{baseUrl}}"], "path": ["api", "airlines", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"airlines_id\": 1,\n  \"name\": \"Ariel\",\n  \"code\": \"AA\",\n  \"country\": \"Ecuador\",\n  \"is_active\": true,\n \"created_at\": \"2021-10-14\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get airlines by id (Auth) - GET /api/airlines/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/airlines/{{airlinesId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "airlines", "{{airlinesId}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Patch airlines (Auth) - PATCH /api/airlines/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/airlines/{{airlinesId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "airlines", "{{airlinesId}}", ""]
+            },
+            "body": { "mode": "raw", "raw": "{\n  \"airlines_id\": 1,\n  \"name\": \"Ariel\",\n  \"code\": \"AA\",\n  \"country\": \"Ecuador\",\n  \"is_active\": true,\n \"created_at\": \"2021-10-14\"\n}" }
+          }
+        },
+        {
+          "name": "Delete airlines (Auth) - DELETE /api/airlines/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/airlines/{{airlinesId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "airlines", "{{airlinesId}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mongo - flight_events",
+      "item": [
+        {
+          "name": "List flight events (Auth) - GET /api/flight_events/",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/flight_events/", "host": ["{{baseUrl}}"], "path": ["api", "flight_events", ""] }
+          }
+        },
+        {
+          "name": "Create flight events (Auth) - POST /api/flight_events/ (save flightEventsId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let jsonData = {};",
+                  "try { jsonData = pm.response.json(); } catch (e) {}",
+                  "if (jsonData.id) pm.collectionVariables.set('vehicleServiceId', jsonData.id);",
+                  "pm.test('Se creó vehicle service', function () { pm.expect(jsonData.id).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/flight_events/", "host": ["{{baseUrl}}"], "path": ["api", "flight_events", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flight_events_id\": 1,\n  \"flight_id\": \"{{flightEventsId}}\",\n  \"event_type\": \"created\",\n  \"source\": \"system\",\n  \"note\": \"Se cambió el vuelo\",\n  \"created_at\": \"2023-12-10\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get flight events by id (Auth) - GET /api/flight_events/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/flight_events/{{flightEventsId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "flight_events", "{{flightEventsId}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Patch flight events (Auth) - PATCH /api/flight_events/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/flight_events/{{flightEventsId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "flight_events", "{{flightEventsId}}", ""]
+            },
+            "body": { "mode": "raw", "raw": "{\n  \"flight_events_id\": 1,\n  \"flight_id\": \"{{flightEventsId}}\",\n  \"event_type\": \"created\",\n  \"source\": \"system\",\n  \"note\": \"Se cambió el vuelo\",\n  \"created_at\": \"2023-12-10\"\n}" }
+          }
+        },
+        {
+          "name": "Delete flight events (Auth) - DELETE /api/flight_events/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/flight_events/{{flightEventsId}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "flight_events", "{{flightEventsId}}", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
